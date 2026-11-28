@@ -25,6 +25,21 @@ def is_christmas_seasson(now: datetime)->bool:
     return start_discount <= now_utc < stop_discount
 
 async def apply_christmas_discounts(now: datetime):
+    await products_collection.update_many(
+        {
+            "discount": {"$gt": 0},
+            "catalog": {"$ne": CHRISTMAS_CATALOG},
+            "is_active": True,
+            "is_blocked": False
+        },
+        {
+            "$set": {
+                "discount": 0,
+                "startDiscount": None,
+                "stopDiscount": None
+            }
+        }
+    )
     start_discount, stop_discount = christmas_period(now)
     result = await products_collection.update_many(
         {
