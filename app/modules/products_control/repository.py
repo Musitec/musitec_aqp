@@ -3,6 +3,7 @@ from app.db.mongo import products_collection
 from typing import Optional,List
 from datetime import datetime,timezone
 from bson import ObjectId
+from ..products.task import CHRISTMAS_CATALOG, CHRISTMAS_DISCOUNT, christmas_period, is_christmas_seasson
 
 async def create_product(
     images: list,
@@ -14,7 +15,7 @@ async def create_product(
     now: datetime,
     catalog: str,
     user: str,
-    variants: Optional[list] = None,
+    variants: Optional[list] = None
 ):
     parts = []
     parts.append(product_name or "")
@@ -53,8 +54,16 @@ async def create_product(
     else:
         product["price"] = price
         product["stock"] = stock
+    if (catalog == CHRISTMAS_CATALOG and is_christmas_seasson(now)):
+        start_discount, stop_discount = christmas_period(now)
+        product.update({
+            "discount": CHRISTMAS_DISCOUNT,
+            "startDiscount": start_discount,
+            "stopDiscount": stop_discount
+        })
     result = await products_collection.insert_one(product)
     return str(result.inserted_id)
+
 
 async def update_product(product_id: str, data: dict):
     result = await products_collection.update_one(

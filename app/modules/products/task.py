@@ -4,11 +4,52 @@ from zoneinfo import ZoneInfo
 import random
 
 DISCOUNTS = [10, 15, 20]
+CHRISTMAS_DISCOUNT = 18
 PERU_TZ = ZoneInfo("America/Lima")
+UTC = timezone.utc
+CHRISTMAS_CATALOG = "Kits robóticos"
+
+def christmas_period(now: datetime):
+    now_local=now.astimezone(PERU_TZ)
+    year=now_local.year
+    november_15=datetime(year, 11, 15, tzinfo=PERU_TZ)
+    days_until_monday = (7 - november_15.weekday()) % 7
+    start_local=november_15+timedelta(days=days_until_monday)
+    end_local=datetime(year+1, 1, 1, 0, 0, 0, tzinfo=PERU_TZ)
+    return(start_local.astimezone(UTC), end_local.astimezone(UTC))
+
+def is_christmas_seasson(now: datetime)->bool:
+    now_local=now.astimezone(PERU_TZ)
+    start_discount, stop_discount = christmas_period(now)
+    now_utc = now_local.astimezone(UTC)
+    return start_discount <= now_utc < stop_discount
+
+async def apply_christmas_discounts(now: datetime):
+    start_discount, stop_discount = christmas_period(now)
+    result = await products_collection.update_many(
+        {
+            "catalog": CHRISTMAS_CATALOG,
+            "is_active": True,
+            "is_blocked": False
+        },
+        {
+            "$set": {
+                "discount": CHRISTMAS_DISCOUNT,
+                "startDiscount": start_discount,
+                "stopDiscount": stop_discount
+            }
+        }
+    )
+    return {
+        "applied": result.modified_count,
+        "discount": CHRISTMAS_DISCOUNT,
+        "startDiscount": start_discount.isoformat(),
+        "stopDiscount": stop_discount.isoformat()
+    }
 
 def monday_midnight_of_week(now: datetime) -> datetime:
     if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
+        now = now.replace(tzinfo=UTC)
     now_local = now.astimezone(PERU_TZ)
     monday = now_local - timedelta(days=now_local.weekday())
     monday_local_midnight = datetime.combine(
@@ -41,7 +82,9 @@ async def select_products_for_weekly_discount(limit: int):
     return products[:limit]
 
 async def apply_weekly_discounts():
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
+    if is_christmas_seasson(now_utc):
+        return await apply_christmas_discounts(now_utc)
     start_week = monday_midnight_of_week(now_utc)
     end_week = next_monday_midnight(now_utc)
     current_count = await count_current_weekly_discounts(now_utc)

@@ -40,7 +40,6 @@ app.include_router(users_control_router)
 async def root():
     return {"status": "ok"}
 
-
 @app.middleware("http")
 async def timezone_middleware(request: Request, call_next):
     tz_name = request.headers.get("X-Timezone")
