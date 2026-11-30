@@ -7,7 +7,8 @@ from .repository import (
     increment_search_hits,
     get_active_discounted_products,
     get_catalog_products,
-    get_top_popular_products
+    get_top_popular_products,
+    get_christmas_products
 )
 from .similary import get_similar_products
 from .utils import serialize_product
@@ -79,6 +80,17 @@ async def catalog_products(
 async def top_popular_products(n: int, request: Request):
     tz = request.state.tz
     products = await get_top_popular_products(n)
+    return {
+        "count": len(products),
+        "products": [
+            await serialize_product(p, tz) for p in products
+        ]
+    }
+
+@router.get("/christmas")
+async def get_products_christmas(request: Request):
+    tz = request.state.tz
+    products = await get_christmas_products()
     return {
         "count": len(products),
         "products": [

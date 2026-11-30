@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 from bson import ObjectId
 from bson.errors import InvalidId
 from math import ceil
+from .task import CHRISTMAS_LABEL
 
 PERU_TZ = ZoneInfo("America/Lima")
 PAGE_SIZE=8
@@ -181,6 +182,15 @@ async def get_top_popular_products(limit: int):
         async for p in products_collection.aggregate(sample_pipeline):
             popular.append(p)
     return popular
+
+async def get_christmas_products():
+    cursor = products_collection.find({
+        "promotionLabel": CHRISTMAS_LABEL,
+        "is_active": True,
+        "is_blocked": False
+    })
+    products = [product async for product in cursor]
+    return products
 
 async def get_products_by_ids(product_ids: list[str]):
     object_ids = []
