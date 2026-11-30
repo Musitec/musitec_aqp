@@ -4,10 +4,10 @@ from zoneinfo import ZoneInfo
 import random
 
 DISCOUNTS = [10, 15, 20]
-CHRISTMAS_DISCOUNT = 18
 PERU_TZ = ZoneInfo("America/Lima")
 UTC = timezone.utc
 CHRISTMAS_CATALOG = "Kits robóticos"
+CHRISTMAS_LABEL = "Oferta navideña"
 
 def christmas_period(now: datetime):
     now_local=now.astimezone(PERU_TZ)
@@ -40,7 +40,6 @@ async def apply_christmas_discounts(now: datetime):
             }
         }
     )
-    start_discount, stop_discount = christmas_period(now)
     result = await products_collection.update_many(
         {
             "catalog": CHRISTMAS_CATALOG,
@@ -49,17 +48,34 @@ async def apply_christmas_discounts(now: datetime):
         },
         {
             "$set": {
-                "discount": CHRISTMAS_DISCOUNT,
-                "startDiscount": start_discount,
-                "stopDiscount": stop_discount
+                "discount": 0,
+                "startDiscount": None,
+                "stopDiscount": None,
+                "promotionLabel": CHRISTMAS_LABEL
+            }
+        }
+    )
+    start_discount, stop_discount = christmas_period(now)
+    return {
+        "applied": result.modified_count,
+        "promotionLabel": CHRISTMAS_LABEL,
+        "startDiscount": start_discount.isoformat(),
+        "stopDiscount": stop_discount.isoformat()
+    }
+
+async def remove_christmas_promotion():
+    result = await products_collection.update_many(
+        {
+            "promotionLabel": CHRISTMAS_LABEL
+        },
+        {
+            "$unset": {
+                "promotionLabel": ""
             }
         }
     )
     return {
-        "applied": result.modified_count,
-        "discount": CHRISTMAS_DISCOUNT,
-        "startDiscount": start_discount.isoformat(),
-        "stopDiscount": stop_discount.isoformat()
+        "removed": result.modified_count
     }
 
 def monday_midnight_of_week(now: datetime) -> datetime:
@@ -100,6 +116,7 @@ async def apply_weekly_discounts():
     now_utc = datetime.now(UTC)
     if is_christmas_seasson(now_utc):
         return await apply_christmas_discounts(now_utc)
+    await remove_christmas_promotion()
     start_week = monday_midnight_of_week(now_utc)
     end_week = next_monday_midnight(now_utc)
     current_count = await count_current_weekly_discounts(now_utc)

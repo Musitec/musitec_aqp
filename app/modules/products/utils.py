@@ -3,8 +3,6 @@ from datetime import datetime, timezone
 from dateutil import parser
 
 from app.db.mongo import products_collection
-CHRISTMAS_CATALOG = "Kits robóticos"
-CHRISTMAS_DISCOUNT = 18
 
 def serialize_value(value):
     if isinstance(value, ObjectId):
@@ -61,12 +59,7 @@ async def apply_discount_logic(product: dict, tz) -> dict:
     product.pop("updatedAt", None)
     return product
 
-def get_product_message(product: dict):
-    if (product.get("catalog") == CHRISTMAS_CATALOG and product.get("discount") == CHRISTMAS_DISCOUNT):
-        return "merry christmas"
-    return None
 
 async def serialize_product(product: dict, tz) -> dict:
     await apply_discount_logic(product, tz)
-    product["message"] = get_product_message(product)
     return serialize_value(product)
