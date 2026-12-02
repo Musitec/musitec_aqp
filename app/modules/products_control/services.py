@@ -10,7 +10,6 @@ from bson import ObjectId
 from PIL import Image
 from app.modules.products_control.schemas import StockChangeItem
 from io import BytesIO
-from app.modules.products.utils import apply_discount_logic
 from zoneinfo import ZoneInfo
 
 PERU_TZ = ZoneInfo("America/Lima")
@@ -1016,12 +1015,6 @@ async def products_dashboard(
     result = await cursor.to_list(length=1)
     result = result[0] if result else {"data": [], "totalCount": []}
     products = result.get("data", [])
-    for p in products:
-        print({
-            "name": p.get("name"),
-            "is_blocked": p.get("is_blocked", "MISSING"),
-            "is_active": p.get("is_active", "MISSING")
-        })
     total_count_list = result.get("totalCount", [])
     total_count = total_count_list[0]["count"] if total_count_list else 0
     products = [
@@ -1035,7 +1028,6 @@ async def products_dashboard(
         if "popularity" not in p:
             p["popularity"] = 0
         p["id"] = str(p.pop("_id"))
-        await apply_discount_logic(p, PERU_TZ)
     effective_page_size = page_size - 1 if page == 0 else page_size
     return {
         "page": page,
