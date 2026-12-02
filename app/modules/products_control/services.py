@@ -1016,6 +1016,12 @@ async def products_dashboard(
     result = await cursor.to_list(length=1)
     result = result[0] if result else {"data": [], "totalCount": []}
     products = result.get("data", [])
+    for p in products:
+        print({
+            "name": p.get("name"),
+            "is_blocked": p.get("is_blocked", "MISSING"),
+            "is_active": p.get("is_active", "MISSING")
+        })
     total_count_list = result.get("totalCount", [])
     total_count = total_count_list[0]["count"] if total_count_list else 0
     products = [
